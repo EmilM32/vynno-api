@@ -8,7 +8,7 @@
 
 The frontend mock is an in-memory workspace keyed by a request header. Reload reseeds fixtures. That is the opposite of what this repository is for.
 
-We need durable storage for projects, sessions, and a profile so a process restart and a second device see the same data. Stack ([ADR-0001](./0001-backend-stack.md)) is Go. Engine, hosting, and migration tool were still open.
+We need durable storage for projects, sessions, and a profile so a process restart and a second device see the same data. The backend stack is Go. Engine, hosting, and migration tool were still open.
 
 ## Decision
 
@@ -20,18 +20,18 @@ An in-memory store is allowed **only** as a test double.
 | Driver | `pgx` via `database/sql` |
 | Queries | `sqlc` generating Go from SQL. No GORM / Ent as the source of truth. |
 | Migration tool | goose (plain SQL files) |
-| Where it runs | Local Docker Compose (PostgreSQL 16). App reads `DATABASE_URL`. v1 production is the same Compose Postgres on the owner’s machine ([ADR-0011](./0011-local-production-host.md)). |
+| Where it runs | Local Docker Compose (PostgreSQL 16). App reads `DATABASE_URL`. v1 production is the same Compose Postgres on the owner’s machine ([local-production.md](../local-production.md)). |
 | IDs | UUID strings. Opaque on the wire; do not require `proj-` / `sess-` prefixes. |
 
-Schema includes an internal `user_id` ([ADR-0006](./0006-single-user-tenancy.md)). That column is not exposed on the wire.
+Schema includes an internal `user_id` for per-account isolation. That column is not exposed on the wire.
 
 Constraints the choice must satisfy:
 
 1. Process restart does not lose projects or stopped sessions.
 2. Domain invariants are enforced in application code (and/or DB constraints that match them). Do not rely on the HTTP layer alone.
 3. Wire DTOs stay as specified; column names may differ.
-4. Single-user v1, but avoid a process-wide singleton ([ADR-0006](./0006-single-user-tenancy.md)).
-5. Backups are possible (Phase 4 / [ADR-0011](./0011-local-production-host.md)): `pg_dump` + a restore drill.
+4. Single-user v1, but avoid a process-wide singleton.
+5. Backups are possible (Phase 4 / [local-production.md](../local-production.md#backups)): `pg_dump` + a restore drill.
 
 ## Consequences
 
@@ -48,7 +48,7 @@ Constraints the choice must satisfy:
 
 ## Amendment (2026-08-18)
 
-The production host is no longer TBD. [ADR-0011](./0011-local-production-host.md) keeps this Compose Postgres as the system of record on the owner’s machine.
+The production host is no longer TBD. Local production ([local-production.md](../local-production.md)) keeps this Compose Postgres as the system of record on the owner’s machine.
 
 ## Amendment (2026-11-10)
 
@@ -75,6 +75,5 @@ No wire change: every code above was already in the contract for its route.
 
 ## Related
 
-- [0001-backend-stack.md](./0001-backend-stack.md)
-- [0006-single-user-tenancy.md](./0006-single-user-tenancy.md)
 - [../domain-model.md](../domain-model.md)
+- [../local-production.md](../local-production.md)

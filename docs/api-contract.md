@@ -3,7 +3,7 @@
 **Status:** Living — canonical copy. The frontend `docs/api-contract.md` is generated from this file by `scripts/sync-contract`.  
 **Snapshot date:** 2026-08-14  
 **Last updated:** 2026-11-10  
-**Amended:** Profile writes + public avatar GET; user-defined activity types ([ADR-0012](./adr/0012-activity-types.md)); session edit / delete / manual entry; session list cursor pagination ([ADR-0014](./adr/0014-session-list-pagination.md)); email login identifier; register confirmation + password reset ([ADR-0015](./adr/0015-outbound-email.md)); account preferences ([ADR-0017](./adr/0017-account-prefs.md)); signed-in password and email change ([ADR-0008](./adr/0008-authentication.md) amendment 2026-09-30); day totals ([ADR-0018](./adr/0018-day-totals.md))
+**Amended:** Profile writes + public avatar GET; user-defined activity types; session edit / delete / manual entry; session list cursor pagination; email login identifier; register confirmation + password reset; account preferences; signed-in password and email change ([ADR-0008](./adr/0008-authentication.md) amendment 2026-09-30); day totals ([ADR-0018](./adr/0018-day-totals.md))
 
 This is the wire format the SvelteKit app already speaks. Implement these resources. Do not extend this file without a contract amendment ([working-agreement.md](./working-agreement.md) §6).
 
@@ -24,9 +24,9 @@ If this doc and the frontend schemas drift, stop and reconcile — do not “fix
 | Timestamps | ISO-8601 (`Date.toISOString()`) |
 | Absent optionals | JSON `null` (not omitted) |
 | IDs | Opaque strings |
-| Pagination | `GET /sessions` only: `limit` + opaque `cursor`; `{ items, nextCursor }` ([ADR-0014](./adr/0014-session-list-pagination.md)) |
+| Pagination | `GET /sessions` only: `limit` + opaque `cursor`; `{ items, nextCursor }` |
 | Auth | HttpOnly session cookie (see [Auth](#auth)) |
-| Operator docs | `GET /swagger/` and `GET /openapi.json` — **not** SPA resources ([ADR-0013](./adr/0013-openapi-swagger.md)) |
+| Operator docs | `GET /swagger/` and `GET /openapi.json` — **not** SPA resources |
 
 Creates return **`201`**. Other successful writes return **`200`** with the updated resource. `DELETE` returns **`204`** with an empty body.
 
@@ -89,7 +89,7 @@ Example envelope:
 
 ## Business rules
 
-These are product rules the API must enforce. Details: [domain-model.md](./domain-model.md), [ADR-0004](./adr/0004-project-lifecycle.md), [ADR-0005](./adr/0005-session-lifecycle.md).
+These are product rules the API must enforce. Details: [domain-model.md](./domain-model.md).
 
 1. **One live session.** At most one session with status `active`. A second `POST /sessions` is `409 session_already_active`. The client requires an explicit stop — do not auto-stop.
 2. **Restart is a new session.** Restart-from-recent sends `POST /sessions` with the same `projectId` / `note` / optional fields. It is not a resume of a stopped log. A break is stop, then start.
@@ -107,7 +107,7 @@ These are product rules the API must enforce. Details: [domain-model.md](./domai
 
 ## Auth
 
-Mechanism: [ADR-0008](./adr/0008-authentication.md). Mail: [ADR-0015](./adr/0015-outbound-email.md). Register is two-step (code, then create). Password reset is two-step (forgot, then reset).
+Mechanism: [ADR-0008](./adr/0008-authentication.md). Register is two-step (code, then create). Password reset is two-step (forgot, then reset).
 
 Login and register set an HttpOnly cookie `vynno_session`. The JSON body is `{ "profile": ProfileDto }` only — the session secret is not in the response.
 
@@ -225,7 +225,7 @@ There is no `handle`. Chrome shows `displayName` if non-empty, otherwise the raw
 
 ### Preferences
 
-Account-wide settings that follow the user across devices. [ADR-0017](./adr/0017-account-prefs.md). Theme and locale stay device-local.
+Account-wide settings that follow the user across devices. Theme and locale stay device-local.
 
 | Method | Path | Auth | Body | Success | Errors |
 | --- | --- | --- | --- | --- | --- |
@@ -294,7 +294,7 @@ Optional timestamps `createdAt` / `updatedAt` (ISO-8601) are accepted by the cli
 
 ### Activity types
 
-Per-user dictionary. Empty until the user creates rows. [ADR-0012](./adr/0012-activity-types.md).
+Per-user dictionary. Empty until the user creates rows.
 
 | Method | Path | Body | Success | Typical errors |
 | --- | --- | --- | --- | --- |
@@ -377,7 +377,7 @@ Per-user dictionary. Empty until the user creates rows. [ADR-0012](./adr/0012-ac
 
 `status` query is a comma-separated list of those enum values. Empty `status` query means no filter. `limit` is a positive integer, default **20**, max **100**. `cursor` is an opaque string from the previous page’s `nextCursor`; omit it on the first page. Anything else is `400 invalid_query`.
 
-`from` and `to` are optional ISO-8601 instants with an offset, as in `SessionDto` (`2026-09-01T00:00:00.000Z`). They keep the sessions that **overlap** `[from, to)`: `startedAt < to`, and `endedAt > from` or the session is live. Either may be sent alone; with both, `to` must be after `from`. Order, `limit`, and `cursor` work as without them; send the same `from` / `to` with every page. A session that runs past an edge is returned whole — the client clips it. Use them to load one period (a timeline for a past range) instead of paging back from the newest session. Unparseable values or `to ≤ from` are `400 invalid_query`. [ADR-0014](./adr/0014-session-list-pagination.md) amendment 2026-10-05.
+`from` and `to` are optional ISO-8601 instants with an offset, as in `SessionDto` (`2026-09-01T00:00:00.000Z`). They keep the sessions that **overlap** `[from, to)`: `startedAt < to`, and `endedAt > from` or the session is live. Either may be sent alone; with both, `to` must be after `from`. Order, `limit`, and `cursor` work as without them; send the same `from` / `to` with every page. A session that runs past an edge is returned whole — the client clips it. Use them to load one period (a timeline for a past range) instead of paging back from the newest session. Unparseable values or `to ≤ from` are `400 invalid_query`.
 
 Session instants are compared at microsecond precision. `startedAt >= 2000-01-01T00:00:00Z`. `startedAt` and `endedAt` ≤ now+5min. Duration ≤ 7 days; for a live session that is `now − startedAt`, so a live `startedAt` older than 7 days is `400 invalid_body`. Stopping a session that has run longer than 7 days stores `endedAt = startedAt + 7 days`. A patch that omits both instants does not re-check bounds.
 

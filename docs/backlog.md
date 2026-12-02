@@ -11,15 +11,15 @@ Contract extensions are requested by frontend features ([open work](https://gith
 
 | ID | Item | Notes |
 | --- | --- | --- |
-| — | None open | LOGS-RANGE shipped 2026-10-05 ([ADR-0014](./adr/0014-session-list-pagination.md) amendment). |
+| — | None open | LOGS-RANGE (`from`/`to` on `GET /sessions`) shipped 2026-10-05. |
 
 ## Backend-only later
 
 | ID | Item | Notes |
 | --- | --- | --- |
 | AUTH-EXT | OAuth / passwordless / 2FA | Cookie session, register confirmation, password reset, and signed-in password and email change already shipped. |
-| MULTI | Team workspaces | Contradicts [ADR-0006](./adr/0006-single-user-tenancy.md) until we supersede it. |
-| OPENAPI | Generated TypeScript / Valibot client | Spec + Swagger UI shipped ([ADR-0013](./adr/0013-openapi-swagger.md)). SPA already has Valibot schemas. |
+| MULTI | Team workspaces | Single-user product in v1 ([domain-model.md](./domain-model.md)). |
+| OPENAPI | Generated TypeScript / Valibot client | Spec + Swagger UI shipped. SPA already has Valibot schemas. |
 | WEBHOOK | Outbound webhooks | No product request. |
 
 ## Not this product

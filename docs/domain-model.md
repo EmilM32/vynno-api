@@ -103,8 +103,6 @@ The client computes display labels. The server must keep `startedAt` and `endedA
 
 ## 4. Project lifecycle
 
-Full decision: [ADR-0004](./adr/0004-project-lifecycle.md).
-
 | Rule | Description |
 | --- | --- |
 | **Active** | `archived=false`. Appears in default `GET /projects` and is eligible to start a session. |
@@ -114,7 +112,7 @@ Full decision: [ADR-0004](./adr/0004-project-lifecycle.md).
 | **Hard delete** | Permanent remove, only when **zero** sessions reference the project. Otherwise `409 project_has_sessions`. |
 | **Code** | Optional. Project code: ASCII only, `^[A-Z0-9-]{1,8}$` with at least one letter or digit. `---` and `ı` are 400. `A-1` is accepted. Empty / null means “no code”. Unique case-insensitively among all non-deleted projects. |
 | **Name** | Names: the text pipeline (reject U+FFFD, NFC, reject Cc and bidi controls, strip zero-width characters, trim), 1–80 code points. |
-| **Color** | `#rrggbb`. The SPA palette is a UI concern; the API accepts any valid hex unless [ADR-0004](./adr/0004-project-lifecycle.md) is amended. |
+| **Color** | `#rrggbb`. The SPA palette is a UI concern; the API accepts any valid hex. |
 | **progressPercent** | Optional 0–100. Writable on create/update. `null` means unset. Not derived from estimates. |
 
 ---
@@ -149,7 +147,7 @@ The frontend domain type uses `isArchived`. The wire and this API use `archived`
 
 ### 5.3 ActivityType
 
-Per-user dictionary. Empty until the user creates rows. Full decision: [ADR-0012](./adr/0012-activity-types.md).
+Per-user dictionary. Empty until the user creates rows.
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -191,8 +189,6 @@ Chrome shows `displayName` if non-empty, otherwise the raw email (no `@` prefix)
 | **Avatar GET** | `GET /avatars/:id` is public. Unknown id is `404 not_found`. Bytes are not on the profile row. |
 
 ### 5.5 Preferences
-
-Full decision: [ADR-0017](./adr/0017-account-prefs.md).
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -263,7 +259,7 @@ Wrong JSON type → `400 invalid_body`. Malformed JSON and trailing data → `40
 1. **One live session** — enforced on the server, not only in the SPA store.
 2. **Sessions are mutable.** PATCH and DELETE apply to any row. Status still changes only via stop. Manual create is always `stopped`.
 3. **Duration precision** — milliseconds. Display formatting is the client.
-4. **`user_id` is internal** — not on the wire. Accounts are isolated; there are no team workspaces ([ADR-0006](./adr/0006-single-user-tenancy.md)). The service checks that a referenced project or activity type is the caller's, and the foreign keys are `(user_id, id)` pairs, so the database also refuses a session or default project that points at another account's row.
+4. **`user_id` is internal** — not on the wire. Accounts are isolated; there are no team workspaces. The service checks that a referenced project or activity type is the caller's, and the foreign keys are `(user_id, id)` pairs, so the database also refuses a session or default project that points at another account's row.
 5. **UTC on the wire.** Day grouping and local clocks are the client.
 6. **IDs are opaque.** The mock’s `proj-` / `sess-` prefixes are not a contract.
 
@@ -273,7 +269,4 @@ Wrong JSON type → `400 invalid_body`. Malformed JSON and trailing data → `40
 
 - [prd.md](./prd.md)
 - [api-contract.md](./api-contract.md)
-- [adr/0004-project-lifecycle.md](./adr/0004-project-lifecycle.md)
-- [adr/0005-session-lifecycle.md](./adr/0005-session-lifecycle.md)
 - [adr/0008-authentication.md](./adr/0008-authentication.md)
-- [adr/0015-outbound-email.md](./adr/0015-outbound-email.md)

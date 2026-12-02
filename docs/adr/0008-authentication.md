@@ -22,9 +22,9 @@ This ADR decides the mechanism. Login/register routes are in [../api-contract.md
 4. **Remember me:** `rememberMe` on login/register (boolean, default **true**). True → cookie `Max-Age` 30 days. False → session cookie (cleared when the browser quits). Server `expires_at` is always 30 days.
 5. **Credentials:** `username` + `password`. Password hashed with bcrypt. Username is `^[a-z0-9_]{3,32}$` after trim+lowercase. (**Amended 2026-08-26:** `email` + `password`. See amendment.)
 6. **Public routes:** `GET /healthz`, `POST /v1/auth/login`, `POST /v1/auth/register`, `POST /v1/auth/register/code`, `POST /v1/auth/password/forgot`, `POST /v1/auth/password/reset`, `GET /v1/avatars/:id`. Every other `/v1` resource requires a valid session (reads and writes).
-7. **Accounts:** many personal accounts, isolated by internal `user_id`. No roles, invites, or workspaces ([0006](./0006-single-user-tenancy.md)).
+7. **Accounts:** many personal accounts, isolated by internal `user_id`. No roles, invites, or workspaces (see [domain-model.md](../domain-model.md)).
 8. **CORS:** lock to `SPA_ORIGIN` (comma-separated) plus `PUBLIC_API_ORIGIN` (same-origin Swagger UI). `AllowCredentials: true`. `*` is incompatible with cookies.
-9. **CSRF:** `SameSite=Lax` + JSON `Content-Type` on mutating requests + reject mutating cookie requests whose `Origin` (or `Referer` if `Origin` is absent) is not in `SPA_ORIGIN` **or** `PUBLIC_API_ORIGIN`. Bearer-only requests skip the Origin check. The API origin is trusted so same-origin Swagger UI Try-it-out can send the session cookie ([0013](./0013-openapi-swagger.md)).
+9. **CSRF:** `SameSite=Lax` + JSON `Content-Type` on mutating requests + reject mutating cookie requests whose `Origin` (or `Referer` if `Origin` is absent) is not in `SPA_ORIGIN` **or** `PUBLIC_API_ORIGIN`. Bearer-only requests skip the Origin check. The API origin is trusted so same-origin Swagger UI Try-it-out can send the session cookie.
 10. **Cookie flags:** `HttpOnly`; `SameSite=Lax`; `Path=/`; `Secure` when `COOKIE_SECURE=true`.
 11. **SPA attach point:** `ApiClient` sets `credentials: 'include'`. It does not store the session secret. An email/logged-in flag may live in `localStorage` (remember-me) or `sessionStorage` (not remembered) so the UI can skip `/login`; a `401 unauthorized` clears it.
 
@@ -67,7 +67,7 @@ Constraints still in force:
 | Bearer token in `sessionStorage` | Logs the user out when the tab closes. Rejected for product UX. |
 | Bearer token in `localStorage` | Persists, but XSS steals a 30-day credential. Worse than HttpOnly once we persist. |
 | JWT access + refresh | Secret rotation and refresh surface we do not need for v1. |
-| Magic link / passwordless | Email infrastructure and a click-through URL. v1 proves the mailbox with a 6-digit code instead ([0015](./0015-outbound-email.md)). |
+| Magic link / passwordless | Email infrastructure and a click-through URL. v1 proves the mailbox with a 6-digit code instead (SMTP via `internal/mail`). |
 | OAuth-only (Google, GitHub) | Fine later; heavy for a single-user v1. |
 | Keep the stub forever | Rejected for any deployed API. |
 
@@ -89,7 +89,7 @@ Existing non-email usernames migrate to `{old}@vynno.local`.
 
 ## Amendment (2026-08-26) — register confirmation and password reset
 
-Outbound mail: [0015-outbound-email.md](./0015-outbound-email.md).
+Outbound mail: SMTP via `internal/mail` (see [local-production.md](../local-production.md#mail)).
 
 1. **Register is confirm-before-create.** `POST /v1/auth/register/code` `{ email }` sends a 6-digit code (15 min TTL) when the address is free. `POST /v1/auth/register` requires that `code`. The user row is created only after the code is accepted. Success still sets `vynno_session` and returns `{ profile }`. Taken email on send is `409 email_in_use`. Wrong or expired code is `401 invalid_code`.
 2. **Password reset, not reminder.** `POST /v1/auth/password/forgot` `{ email }` always returns `204` for a well-formed address and sends a code only if the account exists. `POST /v1/auth/password/reset` `{ email, code, password }` sets a new bcrypt hash and **deletes every `auth_tokens` row for that user**. No session cookie. The user logs in afterwards.
@@ -130,7 +130,7 @@ Also:
 
 Accepted tradeoffs:
 
-- The guess caps live in process memory, like the login caps: a restart clears them, and they are not shared between processes. One API process serves one host ([ADR-0011](./0011-local-production-host.md)).
+- The guess caps live in process memory, like the login caps: a restart clears them, and they are not shared between processes. One API process serves one host ([local-production.md](../local-production.md)).
 - Whoever knows an address can keep its reset locked by guessing wrong ten times a day. They could already do that by using up the five sends an hour. The owner's signed-in password change is not affected.
 - `POST /auth/register/code` still answers `409 email_in_use` for a taken address. Register has to tell the user the address is taken; hiding it needs a different flow (mail the existing owner instead) and a contract change.
 
@@ -141,8 +141,6 @@ No new routes, fields, or error codes. The contract text for the caps and for fo
 ## Related
 
 - [../prd.md](../prd.md)
-- [0006-single-user-tenancy.md](./0006-single-user-tenancy.md)
 - [../api-contract.md](../api-contract.md)
 - [../domain-model.md](../domain-model.md)
-- [0013-openapi-swagger.md](./0013-openapi-swagger.md)
-- [0015-outbound-email.md](./0015-outbound-email.md)
+- [../local-production.md](../local-production.md)

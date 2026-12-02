@@ -6,7 +6,7 @@
 
 ## Context
 
-Insights and the Dashboard compute totals on the client from loaded sessions ([ADR-0014](./0014-session-list-pagination.md) §6). The SPA pages `GET /sessions` newest-first until it reaches the window it needs. Looking at a month a year ago downloads every session in between. A year heatmap would download a year of sessions on every Dashboard visit.
+Insights and the Dashboard compute totals on the client from loaded sessions. The SPA pages `GET /sessions` newest-first until it reaches the window it needs. Looking at a month a year ago downloads every session in between. A year heatmap would download a year of sessions on every Dashboard visit.
 
 Every chart the SPA draws from a range can be built from one grouping: tracked time per **local date**, **project**, and **activity type**. The donut sums by project, the activity bars by activity type, the breakdown table by project and activity, and a heatmap by date.
 
@@ -51,5 +51,4 @@ The SPA already has a rule for which day a session belongs to: the local date of
 ## Related
 
 - [../api-contract.md](../api-contract.md) Stats
-- [0014-session-list-pagination.md](./0014-session-list-pagination.md)
 - [../domain-model.md](../domain-model.md) §5.6

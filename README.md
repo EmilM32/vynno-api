@@ -25,10 +25,10 @@ The frontend lives in a separate repo ([`vynno`](https://github.com/EmilM32/vynn
 | HTTP | Gin |
 | Database | PostgreSQL (goose + sqlc, local Docker Compose) |
 | Auth | HttpOnly session cookie ([ADR-0008](./docs/adr/0008-authentication.md) Accepted) |
-| Mail | SMTP via `Mailer` port ([ADR-0015](./docs/adr/0015-outbound-email.md) Accepted) |
-| Host | Owner’s machine ([ADR-0011](./docs/adr/0011-local-production-host.md) Accepted) |
+| Mail | SMTP via `Mailer` port ([docs/local-production.md](./docs/local-production.md#mail)) |
+| Host | Owner’s machine ([docs/local-production.md](./docs/local-production.md)) |
 
-Decisions: [ADR-0001](./docs/adr/0001-backend-stack.md), [ADR-0009](./docs/adr/0009-persistence.md), [ADR-0011](./docs/adr/0011-local-production-host.md).
+Decisions: [ADR-0008](./docs/adr/0008-authentication.md), [ADR-0009](./docs/adr/0009-persistence.md), [docs/adr/](./docs/adr/).
 
 ## Run locally
 

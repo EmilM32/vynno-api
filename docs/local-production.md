@@ -1,6 +1,6 @@
 # Local production runbook
 
-Daily driver for the production API **on this machine**. No cloud host. Decision: [ADR-0011](./adr/0011-local-production-host.md). Pair with the SPA runbook in the `vynno` repo.
+Daily driver for the production API **on this machine**. No cloud host. Pair with the SPA runbook in the `vynno` repo.
 
 ```
 browser  →  https://vynno.localhost        (vynno repo, Caddy loopback :443)
@@ -86,7 +86,7 @@ Goose runs at process start against **that process’s** database only. `scripts
 
 ## Mail
 
-Outbound mail is [ADR-0015](./adr/0015-outbound-email.md). Register confirmation, password reset, email change, and the password/email changed notices share it.
+Outbound mail uses SMTP via `internal/mail`. Register confirmation, password reset, email change, and the password/email changed notices share it.
 
 | `MAIL_MODE` | Who | What happens |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ Outbound mail is [ADR-0015](./adr/0015-outbound-email.md). Register confirmation
 
 ## Auth rate limits
 
-Client IP for the per-IP caps is `X-Forwarded-For` only when the TCP peer is in `TRUSTED_PROXIES` (default loopback, where the BFF connects from). Keep the API bound to loopback and set `TRUSTED_PROXIES` explicitly. A local process that calls `127.0.0.1:27182` directly can pick its own per-IP bucket; that is an accepted risk ([ADR-0011](./adr/0011-local-production-host.md), 2026-09-28 amendment).
+Client IP for the per-IP caps is `X-Forwarded-For` only when the TCP peer is in `TRUSTED_PROXIES` (default loopback, where the BFF connects from). Keep the API bound to loopback and set `TRUSTED_PROXIES` explicitly. A local process that calls `127.0.0.1:27182` directly can pick its own per-IP bucket; that is an accepted risk on this single-host local deployment.
 
 `RATE_LIMIT_MODE` is `strict` (default) or `relaxed`. `strict` is the contract caps: 5 register/forgot sends and 30 login failures per client IP, 10 login failures per email. `relaxed` lifts only the per-IP caps so frontend e2e can register one account per test from one address; per-email caps and the OTP cooldown stay. The process refuses to start with `relaxed` unless `DATABASE_URL` targets `vynno_dev`. `scripts/dev` sets `relaxed` unless `DEV_RATE_LIMIT_MODE` is set. Counters are in memory; a restart clears them.
 

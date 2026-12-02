@@ -67,7 +67,6 @@ The read-only guarantee no longer rests on the MCP's tool list alone. No wire ch
 
 ## Related
 
-- [0006-single-user-tenancy.md](./0006-single-user-tenancy.md)
 - [0008-authentication.md](./0008-authentication.md)
 - [0009-persistence.md](./0009-persistence.md)
 - [../domain-model.md](../domain-model.md)
